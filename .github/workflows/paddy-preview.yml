@@ -1,0 +1,21 @@
+name: Paddy cinematic preview
+on: [push, workflow_dispatch]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - run: blender -b -noaudio --python-exit-code 1 -t 4 -P render.py
+      - run: |
+          ffmpeg -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 output/Paddy-Preview.mp4
+          test -s output/Paddy-Preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Paddy-Preview
+          path: |
+            output/Paddy-Preview.mp4
+            output/frame_0001.png
+            output/paddy.blend
+          if-no-files-found: error
