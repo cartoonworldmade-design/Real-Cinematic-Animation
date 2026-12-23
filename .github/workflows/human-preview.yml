@@ -18,9 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: python universal_engine/human_skeleton.py
       - run: python universal_engine/human.py
-      - run: python universal_engine/human_preview.py
+      - run: python universal_engine/human_actions.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Human-Walk-Review
-          path: Human-Walk-Review.mp4
+          name: Human-Actions
+          path: Human-Actions.mp4
           if-no-files-found: error
