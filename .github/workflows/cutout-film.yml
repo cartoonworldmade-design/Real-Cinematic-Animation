@@ -1,0 +1,62 @@
+name: Skeletal illustrated film
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cutout-film.yml'
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        id: assets
+        with:
+          path: assets
+          key: illustrated-cutout-v1
+      - run: pip install pillow
+      - if: steps.assets.outputs.cache-hit != 'true'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install diffusers transformers accelerate safetensors
+          mkdir -p assets
+          python - <<'PY'
+          import torch
+          from diffusers import StableDiffusionPipeline
+          from PIL import Image
+          torch.set_num_threads(4)
+          p=StableDiffusionPipeline.from_pretrained("stable-diffusion-v1-5/stable-diffusion-v1-5",torch_dtype=torch.float32)
+          p.enable_attention_slicing()
+          def gen(prompt,w,h,seed):
+              return p(prompt,negative_prompt="photograph, text, watermark, 3d",width=w,height=h,num_inference_steps=20,generator=torch.Generator().manual_seed(seed)).images[0]
+          gen("hand painted animated film background, Sri Lankan rice paddy, horizontal dirt path in foreground, tropical palms, distant hills, no people",768,512,42).save("assets/background.png")
+          for i,(name,desc) in enumerate([("head","isolated side profile head of middle aged Sri Lankan man, black hair mustache"),("torso","isolated ivory short sleeve shirt torso, side view"),("sarong","isolated dark blue checked sarong garment"),("arm","isolated horizontal bare brown forearm"),("leg","isolated horizontal bare brown lower leg")]):
+              im=gen("2D hand painted cartoon game sprite, "+desc+", centered on pure white background, no shadow",512,512,70+i).convert("RGBA")
+              px=im.load()
+              for y in range(im.height):
+                  for x in range(im.width):
+                      r,g,b,a=px[x,y]
+                      if min(r,g,b)>225: px[x,y]=(r,g,b,0)
+              box=im.getbbox()
+              if box: im=im.crop(box)
+              im.save("assets/"+name+".png")
+          PY
+      - run: python cinematic2d/rig.py && python cinematic2d/cutout.py --assets assets
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          espeak-ng -v si -s 135 -w voice.wav "ගොවියා උදෑසන කුඹුරට යනවා."
+          ffmpeg -framerate 24 -i cutout_frames/frame_%04d.png -i voice.wav -af apad -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -shortest Village-Walk.mp4
+          ffprobe -v error -show_entries format=duration Village-Walk.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Village-Walk
+          path: |
+            Village-Walk.mp4
+            cutout_frames/frame_0060.png
+            assets/
+          if-no-files-found: error
