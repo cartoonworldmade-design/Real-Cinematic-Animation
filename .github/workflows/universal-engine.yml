@@ -16,3 +16,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: python universal_engine/motion.py
+      - run: pip install numpy
+      - run: python universal_engine/skinning.py
