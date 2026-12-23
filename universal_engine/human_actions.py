@@ -2,7 +2,7 @@ import math,subprocess
 import cairocffi as cairo
 from human_skeleton import solve,action
 from human import limb,shade
-from human_direction import State,advance,blend_pose
+from human_direction import State,advance,blend_pose,view_weights
 from motion import ik
 W,H=960,540
 names=['walk','turn','walk','run','stop','wave','sit','stand','reach','grasp','jump','bend','walk']
@@ -58,6 +58,21 @@ for i in range(len(names)*72):
     f=min(1,t/.35,(3-t)/.35);a=blend_pose(previous,a,.20)
     previous=a
     b=solve((0,0),a)
+    if name in ('walk','run'):
+        from motion import ik
+        # Local stance and swing, synchronized with actual travel.
+        for j,side in enumerate(('L','R')):
+            phase=(state.phase+j*.5)%1
+            root=b[side+'_thigh'][0]
+            stride=75 if name=='walk' else 90
+            if phase<.6:
+                fx=(.3-phase)*stride;lift=0
+            else:
+                u=(phase-.6)/.4;fx=(-.3-.4*u+u*u*(3-2*u))*stride;lift=20*math.sin(math.pi*u)**2
+            ankle=(root[0]+fx,root[1]+99-lift)
+            a,k,e=ik(root,ankle,55,52,-1)
+            b[side+'_thigh']=(a,k,0);b[side+'_shin']=(k,e,0)
+            toe=(e[0]+15,e[1]+3);b[side+'_foot']=(e,toe,0);b[side+'_toe']=(toe,(toe[0]+5,toe[1]),0)
     ground=max(b[s+'_toe'][1][1] for s in ('L','R'))
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H);c=cairo.Context(s)
     g=cairo.LinearGradient(0,0,0,H);g.add_color_stop_rgb(0,.85,.90,.91);g.add_color_stop_rgb(1,.98,.94,.83);c.set_source(g);c.paint()
