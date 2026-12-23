@@ -6,6 +6,17 @@ s=bpy.context.scene
 def mat(n,c,r=.8):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True
  p=m.node_tree.nodes.get('Principled BSDF'); p.inputs['Base Color'].default_value=(*c,1); p.inputs['Roughness'].default_value=r
+ if n != 'Paddy water':
+  nt=m.node_tree; noise=nt.nodes.new('ShaderNodeTexNoise'); noise.inputs['Scale'].default_value=8 if n=='Wet earth' else 3
+  noise.inputs['Detail'].default_value=5
+  ramp=nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color=(*(v*.48 for v in c),1); ramp.color_ramp.elements[1].color=(*(min(1,v*1.45) for v in c),1)
+  nt.links.new(noise.outputs['Fac'],ramp.inputs[0]); nt.links.new(ramp.outputs[0],p.inputs['Base Color'])
+  bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=.25; bump.inputs['Distance'].default_value=.045 if n=='Wet earth' else .008
+  nt.links.new(noise.outputs['Fac'],bump.inputs['Height']); nt.links.new(bump.outputs[0],p.inputs['Normal'])
+ else:
+  nt=m.node_tree; noise=nt.nodes.new('ShaderNodeTexNoise'); noise.inputs['Scale'].default_value=35
+  bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=.18; bump.inputs['Distance'].default_value=.025
+  nt.links.new(noise.outputs['Fac'],bump.inputs['Height']); nt.links.new(bump.outputs[0],p.inputs['Normal'])
  return m
 mud=mat('Wet earth',(.16,.09,.035),.42)
 water=mat('Paddy water',(.12,.19,.09),.12)
@@ -16,16 +27,16 @@ cube('Earth',(0,0,-.22),(60,60,.4),mud)
 cube('Flooded field',(0,0,.005),(40,40,.04),water)
 cube('Raised footpath',(0,0,.12),(2,40,.25),mud)
 verts=[]; faces=[]; mids=[]
-for i in range(4200):
- x=random.uniform(-19,19); y=random.uniform(-19,19)
+for i in range(9500):
+ x=random.randrange(-48,49)*.39+random.uniform(-.08,.08); y=random.randrange(-48,49)*.39+random.uniform(-.08,.08)
  if abs(x)<1.2: continue
- for j in range(5):
+ for j in range(7):
   a=random.random()*6.283; h=random.uniform(.35,.85); bend=random.uniform(.12,.32); w=random.uniform(.014,.028)
   k=len(verts)
-  for t in (0,.33,.66,1):
+  for t in (0,.2,.4,.6,.8,1):
    cx=x+math.cos(a)*bend*t*t; cy=y+math.sin(a)*bend*t*t
    for side in (-1,1): verts.append((cx+side*w*(1-t)*math.sin(a),cy-side*w*(1-t)*math.cos(a),.03+h*t))
-  for q in range(3): faces.append((k+2*q,k+2*q+1,k+2*q+3,k+2*q+2)); mids.append(random.randrange(5))
+  for q in range(5): faces.append((k+2*q,k+2*q+1,k+2*q+3,k+2*q+2)); mids.append(random.randrange(5))
 mesh=bpy.data.meshes.new('Rice mesh'); mesh.from_pydata(verts,[],faces); mesh.update()
 o=bpy.data.objects.new('Rice plants',mesh); s.collection.objects.link(o)
 for m in greens: mesh.materials.append(m)
@@ -42,8 +53,10 @@ bpy.ops.object.camera_add(); cam=bpy.context.object; s.camera=cam; cam.data.lens
 for f,loc in [(1,(2.5,-9,1.5)),(48,(2.1,-7,1.65))]:
  cam.location=loc; cam.rotation_euler=(Vector((-.8,5,.65))-cam.location).to_track_quat('-Z','Y').to_euler()
  cam.keyframe_insert(data_path='location',frame=f); cam.keyframe_insert(data_path='rotation_euler',frame=f)
-s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.use_denoising=True
-s.render.resolution_x=960; s.render.resolution_y=540; s.render.resolution_percentage=100
+s.render.engine='CYCLES'; s.cycles.samples=48; s.cycles.adaptive_threshold=.035; s.cycles.use_denoising=True
+s.render.resolution_x=1920; s.render.resolution_y=1080; s.render.resolution_percentage=100
+cam.data.dof.use_dof=True; cam.data.dof.focus_distance=7; cam.data.dof.aperture_fstop=5.6
+s.view_settings.view_transform='AgX'
 s.render.fps=24; s.frame_start=1; s.frame_end=48
 os.makedirs('output',exist_ok=True)
 s.render.image_settings.file_format='PNG'; s.render.filepath=os.path.abspath('output/frame_')
