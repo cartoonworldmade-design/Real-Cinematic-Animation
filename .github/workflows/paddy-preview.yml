@@ -1,5 +1,5 @@
 name: Paddy cinematic preview
-on: [push, workflow_dispatch]
+on: workflow_dispatch
 jobs:
   render:
     runs-on: ubuntu-latest
