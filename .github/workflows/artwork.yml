@@ -1,0 +1,34 @@
+name: Cinematic artwork experiment
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/artwork.yml'
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install diffusers transformers accelerate safetensors pillow
+      - run: |
+          mkdir -p artwork
+          python - <<'PY'
+          import torch
+          from diffusers import StableDiffusionPipeline
+          torch.set_num_threads(4)
+          pipe = StableDiffusionPipeline.from_pretrained("stable-diffusion-v1-5/stable-diffusion-v1-5", torch_dtype=torch.float32)
+          pipe.enable_attention_slicing()
+          prompt = "masterfully hand painted 2D animated feature film background, Sri Lankan tropical countryside, lush rice paddies, winding earthen footpath, traditional clay tile roof farmhouse, coconut palms, distant misty hills, golden morning light, atmospheric perspective, intricate botanical detail, cinematic composition, no people"
+          img = pipe(prompt, negative_prompt="stick figures, flat vector, geometric shapes, text, watermark, low detail", width=768,height=512,num_inference_steps=25,generator=torch.Generator().manual_seed(42)).images[0]
+          img.save("artwork/village.png")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cinematic-Artwork
+          path: artwork/
+          if-no-files-found: error
