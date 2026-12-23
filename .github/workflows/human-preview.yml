@@ -1,0 +1,23 @@
+name: Master human walk review
+on:
+  push:
+    paths: ['universal_engine/human*.py', '.github/workflows/human-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2
+      - run: pip install cairocffi
+      - run: python universal_engine/human_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Human-Walk-Review
+          path: Human-Walk-Review.mp4
+          if-no-files-found: error
