@@ -35,7 +35,7 @@ for v in key.data:
  v.co.x+=.10*max(0,v.co.z)**2*math.sin(v.co.y*.8)
 for f,val in [(1,0),(24,1),(48,0)]: key.value=val; key.keyframe_insert(data_path='value',frame=f)
 s.world=bpy.data.worlds.new('Sky'); s.world.use_nodes=True
-nodes=s.world.node_tree.nodes; sky=nodes.new('ShaderNodeTexSky'); sky.sky_type='NISHITA'; sky.sun_elevation=math.radians(22); sky.sun_rotation=math.radians(125)
+nodes=s.world.node_tree.nodes; sky=nodes.new('ShaderNodeTexSky'); sky.sky_type='MULTIPLE_SCATTERING' if bpy.app.version >= (5,0,0) else 'NISHITA'; sky.sun_elevation=math.radians(22); sky.sun_rotation=math.radians(125)
 s.world.node_tree.links.new(sky.outputs['Color'],nodes.get('Background').inputs['Color'])
 nodes.get('Background').inputs['Strength'].default_value=.35
 bpy.ops.object.camera_add(); cam=bpy.context.object; s.camera=cam; cam.data.lens=32
