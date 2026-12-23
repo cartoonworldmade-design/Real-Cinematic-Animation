@@ -10,7 +10,7 @@ state=State(x=-155)
 previous={}
 heading=0
 p=subprocess.Popen(['ffmpeg','-y','-f','rawvideo','-pixel_format','bgr0','-video_size',f'{W}x{H}','-framerate','24','-i','-','-c:v','libx264','-pix_fmt','yuv420p','Human-Actions.mp4'],stdin=subprocess.PIPE)
-def draw(c,b):
+def draw(c,b,heading):
     def end(k):return b[k][1]
     def start(k):return b[k][0]
     skin=(.76,.48,.31);shirt=(.19,.49,.53);pants=(.19,.25,.34)
@@ -28,6 +28,19 @@ def draw(c,b):
             limb(c,[start(k+'_0'),end(k+'_0'),end(k+'_1'),end(k+'_2')],(1.6,1.4,1.2,1),skin)
     limb(c,[start('neck'),end('neck'),end('head')],(9,8,10),skin)
     x,y=end('head');c.save();c.translate(x,y)
+    front=math.sin(heading)
+    profile=abs(math.cos(heading))
+    if abs(front)>.55:
+        c.move_to(-19,-5);c.curve_to(-22,-34,22,-34,19,-5);c.curve_to(18,22,-18,22,-19,-5);c.close_path();shade(c,skin,0,0,22);c.fill()
+        c.move_to(-19,-3);c.curve_to(-28,-37,28,-37,19,-3);c.curve_to(8,-20,-8,-20,-19,-3);c.close_path();c.set_source_rgb(.10,.07,.05);c.fill()
+        if front>0:
+            for ex in (-7,7):
+                c.arc(ex,-7,2,0,math.tau);c.set_source_rgb(.12,.08,.06);c.fill()
+            c.move_to(0,-5);c.line_to(-2,2);c.line_to(2,2);c.set_line_width(1);c.stroke()
+            c.move_to(-5,8);c.curve_to(-2,11,2,11,5,8);c.stroke()
+        else:
+            c.move_to(-18,-9);c.curve_to(-23,20,23,20,18,-9);c.close_path();c.set_source_rgb(.10,.07,.05);c.fill()
+        c.restore();return
     c.move_to(-17,0);c.curve_to(-23,-26,8,-32,17,-17);c.line_to(22,-4);c.line_to(16,0);c.curve_to(18,16,-10,22,-17,0);c.close_path();shade(c,skin,0,0,22);c.fill()
     c.move_to(-17,2);c.curve_to(-29,-29,5,-38,18,-20);c.line_to(10,-15);c.curve_to(-3,-25,-10,-12,-17,2);c.close_path();c.set_source_rgb(.10,.07,.05);c.fill()
     c.arc(11,-9,1.6,0,math.tau);c.set_source_rgb(.12,.08,.06);c.fill();c.restore()
@@ -50,6 +63,6 @@ for i in range(len(names)*72):
     g=cairo.LinearGradient(0,0,0,H);g.add_color_stop_rgb(0,.85,.90,.91);g.add_color_stop_rgb(1,.98,.94,.83);c.set_source(g);c.paint()
     c.set_source_rgb(.69,.73,.57);c.rectangle(0,420,W,120);c.fill()
     c.set_source_rgb(.15,.22,.23);c.select_font_face('sans-serif');c.set_font_size(26);c.move_to(35,45);c.show_text(name.upper())
-    c.translate(480+state.x,420+state.z*.25-ground*1.45-(35*math.sin(math.pi*t/3) if name=='jump' else 0));c.scale(1.45*(1 if math.cos(state.heading)>=0 else -1),1.45);draw(c,b)
+    c.translate(480+max(-300,min(300,state.x)),420+max(-100,min(30,state.z*.25))-ground*1.45-(35*math.sin(math.pi*t/3) if name=='jump' else 0));c.scale(1.45*(1 if math.cos(state.heading)>=0 else -1),1.45);draw(c,b,state.heading)
     s.flush();p.stdin.write(bytes(s.get_data()))
 p.stdin.close();assert p.wait()==0
