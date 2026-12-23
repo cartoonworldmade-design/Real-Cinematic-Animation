@@ -24,7 +24,8 @@ def pose(t):
     for i in range(2):
         a=-.38*math.cos(2*math.pi*phase+i*math.pi)
         elbow=(shoulder[0]+32*math.sin(a),shoulder[1]+32*math.cos(a))
-        hand=(elbow[0]+29*math.sin(a+.32),elbow[1]+29*math.cos(a+.27))
+        forearm_angle=a+.32
+        hand=(elbow[0]+29*math.sin(forearm_angle),elbow[1]+29*math.cos(forearm_angle))
         arms.append((shoulder,elbow,hand))
     return hip,shoulder,legs,arms
 
