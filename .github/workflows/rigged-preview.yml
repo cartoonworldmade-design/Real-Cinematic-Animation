@@ -1,7 +1,5 @@
 name: Rigged character preview
 on:
-  push:
-    paths: ['universal_engine/blender_preview.py', '.github/workflows/rigged-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
