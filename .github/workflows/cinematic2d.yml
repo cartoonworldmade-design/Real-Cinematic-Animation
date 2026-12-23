@@ -1,0 +1,28 @@
+name: 2D village preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'cinematic2d/**'
+      - '.github/workflows/cinematic2d.yml'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python cinematic2d/render.py
+      - run: |
+          ffmpeg -framerate 24 -i output2d/frame_%04d.png -c:v libx264 -crf 17 -pix_fmt yuv420p output2d/Village-2D.mp4
+          ffprobe -v error -show_entries format=duration output2d/Village-2D.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Village-2D
+          path: |
+            output2d/Village-2D.mp4
+            output2d/frame_0060.png
+          if-no-files-found: error
