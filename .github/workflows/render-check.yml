@@ -1,0 +1,16 @@
+name: Blender render check
+on: [push, workflow_dispatch]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: |
+          blender -b -noaudio --python-exit-code 1 --python-expr "import bpy; s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=16; s.render.resolution_x=640; s.render.resolution_y=360; s.render.resolution_percentage=100; s.render.filepath='/tmp/check.png'; bpy.ops.render.render(write_still=True)"
+          test -s /tmp/check.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-render-check
+          path: /tmp/check.png
+          if-no-files-found: error
