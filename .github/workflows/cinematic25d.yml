@@ -1,0 +1,53 @@
+name: Cinematic 2.5D preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cinematic25d.yml'
+      - 'cinematic25d/**'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        id: art
+        with:
+          path: assets25d
+          key: cinematic25d-art-v1
+      - run: pip install numpy opencv-python-headless pillow
+      - if: steps.art.outputs.cache-hit != 'true'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install diffusers transformers accelerate safetensors "rembg[cpu]"
+          mkdir -p assets25d
+          python - <<'PY'
+          import torch
+          from diffusers import StableDiffusionPipeline
+          from rembg import remove
+          torch.set_num_threads(4)
+          p=StableDiffusionPipeline.from_pretrained("stable-diffusion-v1-5/stable-diffusion-v1-5",torch_dtype=torch.float32)
+          p.enable_attention_slicing()
+          def gen(prompt,w,h,seed):
+              return p(prompt,negative_prompt="text, watermark, flat vector, stick figure, blurry, low quality, extra limbs",width=w,height=h,num_inference_steps=25,generator=torch.Generator().manual_seed(seed)).images[0]
+          gen("cinematic stylized animated feature film environment, lush Sri Lankan mountain village, winding path in foreground, flowers, golden sunlight, detailed painterly foliage, no people",768,512,123).save("assets25d/background.png")
+          im=gen("full body beautiful stylized animated film adult Sri Lankan woman, side view facing right, long dark hair, flowing colorful traditional floral dress, carrying woven basket, walking pose, entire body including feet visible, isolated plain white background, detailed cinematic character illustration",512,768,92)
+          remove(im).save("assets25d/character.png")
+          PY
+      - run: python cinematic25d/render.py
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ffmpeg -framerate 24 -i render25d/frame_%04d.png -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p Cinematic-25D.mp4
+          ffprobe -v error -show_entries format=duration Cinematic-25D.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cinematic-25D
+          path: |
+            Cinematic-25D.mp4
+            render25d/frame_0072.png
+            assets25d/
+          if-no-files-found: error
