@@ -16,6 +16,7 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - run: python universal_engine/human_direction.py
       - run: python universal_engine/human_skeleton.py
       - run: python universal_engine/human.py
       - run: python universal_engine/human_actions.py
